@@ -12,7 +12,7 @@ export function Effects({ samples }: { samples: number }) {
   const { composer, bloom } = useMemo(() => {
     const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples })
     const composer = new EffectComposer(gl, target)
-    const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.3, 0.6, 1)
+    const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.32, 0.6, 1.25)
     composer.addPass(new RenderPass(scene, camera))
     composer.addPass(bloom)
     composer.addPass(new OutputPass())

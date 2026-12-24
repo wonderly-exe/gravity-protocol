@@ -118,8 +118,8 @@ export function Facility() {
       <Boxes items={parts.lamps} material={m.lampCyan} />
       <Boxes items={parts.pips} material={m.pip} />
       {tubes.map((g, i) => <mesh key={i} geometry={g} material={m.dark} />)}
-      <Sign text="GRAVITY PROTOCOL" position={[-2.6, 7.98, 3.03]} width={4} opacity={0.8} size={58} />
-      <Sign text="TEST CHAMBER 09" position={[3.8, 7.98, 3.03]} width={4} opacity={0.8} size={58} />
+      <Sign text="DEEP LEVEL 9" position={[-2.6, 7.98, 3.08]} width={4} opacity={0.8} size={58} />
+      <Sign text="TEST CHAMBER 09" position={[3.8, 7.98, 3.08]} width={4} opacity={0.8} size={58} />
     </group>
   )
 }

@@ -47,7 +47,7 @@ export function Lighting() {
     const { power, surge, alarm } = stageLight
     scene.environmentIntensity = 0.05 + 0.95 * power
     ;(scene.fog as FogExp2 | null) && ((scene.fog as FogExp2).density = 0.42 / Math.max(17, camera.position.length()))
-    if (key.current) key.current.intensity = 2600 * power
+    if (key.current) key.current.intensity = 1700 * power
     if (ring.current) ring.current.intensity = (130 + surge * 380) * power
     volume.uniforms.uPower!.value = power * power
     // Beacons calm down as sectors are repaired.

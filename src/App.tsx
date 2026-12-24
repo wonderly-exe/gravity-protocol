@@ -83,7 +83,7 @@ export function App() {
             {phase === 'play' && <Hud key="hud" />}
             {phase === 'results' && <Results key="results" />}
           </AnimatePresence>
-          {menuOpen && phase === 'play' && <PauseMenu />}
+          {menuOpen && !settingsOpen && phase === 'play' && <PauseMenu />}
           {settingsOpen && <SettingsPanel />}
         </div>
       </MotionConfig>

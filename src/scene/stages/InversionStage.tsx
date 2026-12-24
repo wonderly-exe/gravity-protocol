@@ -27,7 +27,7 @@ function Shelf({ x, width, top }: (typeof INVERSION.shelves)[number]) {
 
 function Pad({ id, x, y }: (typeof INVERSION.pads)[number]) {
   const light = useSignalMaterial(id)
-  const column = useSignalMaterial(id, 'goal', 0.05)
+  const column = useSignalMaterial(id, 'goal', 0.09)
   const w = INVERSION.padHalf * 2
   const rise = CHAMBER.height - y
   return (

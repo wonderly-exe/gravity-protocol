@@ -19,8 +19,8 @@ const framing = (camera: PerspectiveCamera, w: number, h: number, phase: Phase) 
   const tan = Math.tan((camera.fov * Math.PI) / 360)
   if (phase === 'play' || phase === 'results') {
     const short = h < 520
-    const top = short ? 40 : portrait ? 150 : 64
-    const bottom = short ? 74 : portrait ? 250 : 148
+    const top = short ? 34 : portrait ? 150 : 64
+    const bottom = short ? 92 : portrait ? 205 : 148
     const free = clamp(1 - (top + bottom) / h, 0.45, 1)
     const distance = Math.max(9.2 / (2 * tan * free), (portrait ? 14.8 : 16) / (2 * tan * aspect)) + 2.6
     const shift = (((bottom - top) / 2 / h) * 2 * tan * distance)
@@ -55,6 +55,7 @@ export function CameraRig() {
       return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
     }
     const down = (e: PointerEvent) => {
+      rig.hold()
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (pointers.size === 2) {
         tether.release()

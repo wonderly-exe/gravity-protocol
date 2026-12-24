@@ -6,6 +6,9 @@
 @import '@fontsource/barlow-condensed/latin-500.css';
 @import '@fontsource/barlow-condensed/latin-600.css';
 
+/* Phones held sideways: very little height, so the HUD collapses to one row. */
+@custom-variant short (@media (max-height: 520px) and (orientation: landscape));
+
 @theme {
   --font-display: 'Michroma', 'Eurostile', sans-serif;
   --font-sans: 'Barlow', system-ui, sans-serif;
@@ -42,6 +45,7 @@
   dialog { color: inherit; }
 }
 
+@layer components {
 .stage { position: fixed !important; inset: 0; }
 .stage canvas { touch-action: none; outline: none; }
 .can-grab .stage { cursor: grab; }
@@ -154,11 +158,13 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: rgb(2 5 10 / 0.8);
+  background: rgb(3 6 11 / 0.95);
 }
 .modal::backdrop { background: transparent; }
 
 .scroll-thin { scrollbar-width: thin; scrollbar-color: #35505f transparent; }
+
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }

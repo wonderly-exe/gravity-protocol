@@ -12,6 +12,10 @@ export const rig = {
   shake: 0,
   /** Short dolly toward the chamber when an experiment ends. */
   push: 0,
+  /** The player took over: stop any automatic framing still in progress. */
+  hold() {
+    gsap.killTweensOf(rig, 'yaw,pitch,zoom')
+  },
   recenter() {
     gsap.to(rig, { yaw: 0, pitch: 0, zoom: 1, duration: 0.9, ease: 'power3.out', overwrite: 'auto' })
   },

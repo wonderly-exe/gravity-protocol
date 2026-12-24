@@ -21,10 +21,11 @@ const irisVertex = /* glsl */ `
   varying vec2 vP;
   void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
 `
-/** Polar noise that spirals inward. Spin follows field strength, colour follows facility stability. */
+/** Polar noise that spirals inward. Spin follows field strength. */
 const irisFragment = /* glsl */ `
   uniform float uTime, uPower, uRadius, uSurge;
-  uniform vec3 uColor;
+  uniform vec3 uStable, uUnstable;
+  uniform float uRepaired;
   varying vec2 vP;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
@@ -43,14 +44,17 @@ const irisFragment = /* glsl */ `
     float well = smoothstep(0.02, 0.34, r);
     float core = exp(-pow((r - 0.2) * 9.0, 2.0)) * 0.9;
     float light = (arms * (0.16 + 0.5 * r * r) + rim * (0.4 + n) + core * 0.5) * well;
-    gl_FragColor = vec4(uColor * light * uPower * (0.34 + uSurge * 0.9), 1.0);
+    // Repaired sectors calm the ring from the centre outward.
+    float calm = smoothstep(-0.12, 0.12, uRepaired * 1.3 - 0.12 - r + (n - 0.5) * 0.25);
+    vec3 color = mix(uUnstable, uStable, calm);
+    gl_FragColor = vec4(color * light * uPower * (0.34 + uSurge * 0.9), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `
 
 const stable = new Color('#1fa4e8')
-const unstable = new Color('#ff5a1c')
+const unstable = new Color('#ff6a22')
 
 /** The failed experiment itself: the gravity ring behind the chamber. */
 export function RingEngine() {
@@ -76,7 +80,7 @@ export function RingEngine() {
     fragmentShader: irisFragment,
     uniforms: {
       uTime: { value: 0 }, uPower: { value: 0 }, uRadius: { value: RADIUS - 1.4 }, uSurge: { value: 0 },
-      uColor: { value: unstable.clone() },
+      uStable: { value: stable }, uUnstable: { value: unstable }, uRepaired: { value: 0 },
     },
     transparent: true, depthWrite: false, blending: AdditiveBlending,
   }), [])
@@ -88,11 +92,8 @@ export function RingEngine() {
     iris.uniforms.uPower!.value = stageLight.power
     iris.uniforms.uSurge!.value = stageLight.surge
     const repaired = completedCount(useGame.getState().progress, missionOrder) / missionOrder.length
-    const color = iris.uniforms.uColor!.value as Color
-    const k = smoothing(dt, 0.8)
-    color.r += (unstable.r + (stable.r - unstable.r) * repaired - color.r) * k
-    color.g += (unstable.g + (stable.g - unstable.g) * repaired - color.g) * k
-    color.b += (unstable.b + (stable.b - unstable.b) * repaired - color.b) * k
+    const shown = iris.uniforms.uRepaired!
+    shown.value += (repaired - shown.value) * smoothing(dt, 1.2)
     if (rotor.current) rotor.current.rotation.z -= spin * 0.6
   })
 

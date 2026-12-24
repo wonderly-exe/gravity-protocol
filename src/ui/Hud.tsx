@@ -23,7 +23,7 @@ function SpawnTray() {
   return (
     <section aria-label="Spawn objects" className="pointer-events-auto">
       <p className="label mb-1.5 hidden lg:block">{full ? 'Chamber is full. Reset to clear it.' : 'Add an object'}</p>
-      <div className="flex gap-1.5 overflow-x-auto lg:grid lg:grid-cols-2">
+      <div className="flex gap-1.5 overflow-x-auto lg:grid lg:grid-cols-2 short:grid short:grid-cols-2">
         {spawnable.map((kind, i) => {
           const Icon = icons[kind]!
           return (
@@ -45,7 +45,7 @@ function Objectives() {
   if (mode === 'sandbox') return (
     <div>
       <h1 className="font-display text-base sm:text-lg">Free Laboratory</h1>
-      <p className="mt-1.5 hidden max-w-60 leading-snug text-mute sm:block">Drag objects to throw them. Drag empty space to look around.</p>
+      <p className="mt-1.5 hidden max-w-60 leading-snug text-mute sm:block short:hidden">Drag objects to throw them. Drag empty space to look around.</p>
     </div>
   )
   const def = experiments[mode]
@@ -118,7 +118,7 @@ function Telemetry() {
   const rows: [string, React.ReactNode][] = [
     ['Simulation', status],
     ['Objects', <>{count} <span className="text-mute">(<Live read={() => String(runtime.moving)} /> moving)</span></>],
-    ['Experiment', mode === 'sandbox' ? 'Free run' : `${done} of ${objectives.length} steps`],
+    ['Experiment', mode === 'sandbox' ? 'Free run' : objectives.length === 1 ? objectives[0]!.detail ?? 'Running' : `${done} of ${objectives.length} steps`],
   ]
   return (
     <section aria-label="Telemetry" className="w-56">
@@ -153,7 +153,7 @@ function TetherLoad() {
   })
   if (!held) return null
   return (
-    <div className="mb-2 w-44 text-center">
+    <div className="glass mb-2 w-44 px-3 pb-2 pt-1 text-center">
       <p ref={text} className="font-label font-medium">Tether load</p>
       <div className="mt-1 h-[3px] bg-ice/15"><div ref={bar} className="h-full origin-left" /></div>
     </div>
@@ -187,14 +187,14 @@ export function Hud() {
   const sandbox = useGame((s) => s.mode === 'sandbox')
   return (
     <motion.main className="pointer-events-none fixed inset-0 isolate" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
-      <header className="absolute inset-x-0 top-0 grid grid-cols-[1fr_auto] items-start gap-4 p-4 [text-shadow:0_0_12px_#03060b] sm:grid-cols-[1fr_auto_1fr] sm:p-6">
+      <header className="absolute inset-x-0 top-0 grid grid-cols-[1fr_auto] items-start gap-4 p-4 short:p-3! [text-shadow:0_0_12px_#03060b] sm:grid-cols-[1fr_auto_1fr] sm:p-6">
         <Objectives />
         <div className="flex flex-col items-center max-sm:col-span-2 max-sm:row-start-2"><Clock /><Warning /></div>
         <div className="flex justify-end max-sm:col-start-2 max-sm:row-start-1"><SystemButtons /></div>
       </header>
       <footer className="absolute inset-x-0 bottom-0 flex flex-col items-center pb-[env(safe-area-inset-bottom)]">
         <TetherLoad />
-        {sandbox && <div className="mb-1.5 max-w-full px-3 lg:absolute lg:bottom-6 lg:left-6 lg:mb-0 lg:px-0"><SpawnTray /></div>}
+        {sandbox && <div className="mb-1.5 max-w-full px-3 lg:absolute lg:bottom-6 lg:left-6 lg:mb-0 lg:px-0 short:absolute short:bottom-24 short:left-3 short:mb-0 short:px-0"><SpawnTray /></div>}
         <div className="absolute bottom-6 right-6 max-lg:hidden"><Telemetry /></div>
         <div className="flex w-full justify-center sm:px-4 lg:max-w-[calc(100vw-40.5rem)]"><GravityConsole /></div>
       </footer>
