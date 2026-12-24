@@ -68,6 +68,7 @@ export function useKeyboard() {
         case 'KeyF': return commands.invert()
         case 'KeyZ': return commands.zero()
         case 'KeyR': return commands.reset()
+        case 'KeyH': return commands.hint()
       }
       const digit = /^Digit([1-6])$/.exec(e.code)
       if (digit) commands.spawn(spawnable[Number(digit[1]) - 1]!)

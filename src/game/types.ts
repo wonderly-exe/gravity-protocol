@@ -38,10 +38,26 @@ export interface TetherRules {
 /** 0 idle, 1 active, 2 done. Read by stage visuals. */
 export type Signal = 0 | 1 | 2
 
+export type Point = [x: number, y: number]
+
+/** The one thing to do right now, worked out from the live state of the experiment. */
+export interface Guide {
+  text: string
+  /** Control to highlight in the HUD. */
+  cue?: 'zero' | 'invert' | 'strength' | 'dial'
+  /** Marked in the chamber. */
+  target?: Point
+  /** Route drawn in the chamber once the hint is unlocked. */
+  path?: Point[]
+}
+
 export interface StepApi {
   dt: number
   time: number
   heldId: string | null
+  /** Field the player has asked for: strength in g, direction in radians. */
+  strength: number
+  angle: number
   /** Magnitude of the field actually applied this step, in g. */
   fieldG: number
   body(id: string): RapierRigidBody | undefined
@@ -66,6 +82,7 @@ export interface Impact {
 export interface ExperimentLogic {
   step(api: StepApi): void
   impact?(api: StepApi, impact: Impact): void
+  guide(api: StepApi): Guide
 }
 
 export interface ExperimentDef {
@@ -76,6 +93,8 @@ export interface ExperimentDef {
   summary: string
   instructions: string[]
   failure: string
+  /** Shown after repeated failures: the technique, not just the goal. */
+  hint: string[]
   objectives: string[]
   /** Seconds for a perfect time score, and the hard limit. */
   par: number
@@ -98,5 +117,7 @@ export interface RunResult {
   score: number
   rating: Rating | null
   attempts: number
+  /** Failed tries in a row, including this one. */
+  fails: number
   newBest: boolean
 }

@@ -1,5 +1,5 @@
 import { DOWN } from '@/lib/math'
-import type { ExperimentDef } from '../types'
+import type { ExperimentDef, Point } from '../types'
 
 export const CHALLENGE = {
   line: -1.6,
@@ -14,18 +14,33 @@ export const CHALLENGE = {
 
 const RECALL_AFTER = 2.2
 
+/** A straight zero-g shot that reaches each target past the plate, easiest first. */
+const shots: { target: number; path: [Point, Point] }[] = [
+  { target: 0, path: [[-4.6, 6.8], [2.6, 6.8]] },
+  { target: 1, path: [[-4.6, 6.4], [6.1, 6.4]] },
+  { target: 4, path: [[-4.6, 1.1], [2.2, 1.1]] },
+  { target: 5, path: [[-4.6, 1], [4.8, 1]] },
+  { target: 3, path: [[-4.6, 1.93], [6.2, 2.4]] },
+  { target: 2, path: [[-4.6, 7.4], [3.4, 4.9]] },
+]
+
 export const challenge: ExperimentDef = {
   id: 'challenge',
   code: 'T',
   title: 'Containment Breach',
   sector: 'Firing range, timed',
-  summary: 'Six rogue emitters, seventy-five seconds. Throw slugs, and bend their path with the field.',
+  summary: 'Six rogue emitters, seventy-five seconds. Throw metal balls, and bend their path with the field.',
   instructions: [
-    'Grab a slug, swing it and let go. The tether cuts out at the launch line.',
-    'You have full control of the field, so arc a shot over the plate or fly it straight in zero g.',
-    'Slugs return to the rack by themselves. Accuracy is emitters hit per launch.',
+    'Press and hold one of the four metal balls on the left, swing it to the right, and let go to throw it.',
+    'Hit all six lit targets. With Zero g (Z) on, your throws fly in a straight line.',
+    'The balls come back on their own, so keep throwing. Fewer misses means a better score.',
   ],
   failure: 'The breach goes critical when the clock runs out.',
+  hint: [
+    'Press Zero g (Z) first. Gravity bends every throw, and without it the ball goes exactly where you swing it.',
+    'Bring the ball to the start of the arrows, then swing along them in one fast, straight move.',
+    'For the target behind the plate, start near the ceiling and throw slightly downward.',
+  ],
   objectives: ['Neutralize every emitter'],
   par: 30,
   limit: 75,
@@ -72,6 +87,21 @@ export const challenge: ExperimentDef = {
         if (launches > 0) api.setAccuracy(Math.min(1, hits / launches))
         api.objective(0, remaining.size === 0, `${hits} / ${CHALLENGE.targets.length}`)
         if (remaining.size === 0) api.succeed()
+      },
+      guide(api) {
+        const shot = shots.find((s) => remaining.has(CHALLENGE.targets[s.target]!.id))
+        if (!shot) return { text: 'All targets down' }
+        const { x, y } = CHALLENGE.targets[shot.target]!
+        const { path } = shot
+        if (api.heldId) return { text: 'Swing it fast toward the marked target, and let go', target: [x, y], path }
+        if (api.strength > 0 && launches >= 2)
+          return { text: 'Press Zero g (Z), so your throws fly straight', cue: 'zero', path }
+        const ready = CHALLENGE.rack
+          .map((_, i) => `slug-${i + 1}`)
+          .find((id) => !airborne.has(id) && api.body(id))
+        const p = ready ? api.body(ready)!.translation() : undefined
+        if (!p) return { text: 'Wait. The balls are coming back', path }
+        return { text: 'Press and hold a metal ball, swing it to the right, and let go', target: [p.x, p.y], path }
       },
     }
   },

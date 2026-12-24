@@ -2,9 +2,12 @@ import { create } from 'zustand'
 import { UP, DOWN, clamp, wrapAngle } from '@/lib/math'
 import type { Tier } from '@/lib/device'
 import { experiments, gravityRules, sandboxBodies } from './missions'
-import { loadProgress, readJson, recordAttempt, recordCompletion, saveProgress, writeJson, type Progress } from './progress'
+import {
+  failsOf, loadProgress, readJson, recordAttempt, recordCompletion, recordFailure, saveProgress, writeJson, type Progress,
+} from './progress'
+import { runtime } from './runtime'
 import { rate, scoreRun } from './scoring'
-import type { BodyKind, BodySpec, ExperimentId, ModeId, RunResult, Signal } from './types'
+import type { BodyKind, BodySpec, ExperimentId, Guide, ModeId, RunResult, Signal } from './types'
 
 export type Phase = 'gate' | 'intro' | 'title' | 'menu' | 'briefing' | 'play' | 'results'
 export type Quality = 'auto' | Tier
@@ -28,6 +31,8 @@ const defaultSettings: Settings = { volume: 0.7, muted: false, quality: 'auto', 
 export const MAX_OBJECTS = 36
 /** Time between the winning step and the results screen, so the completion sequence can play. */
 export const OUTRO_MS = 2100
+/** Giving up on a run this old counts as a failed try. Sooner is just a quick restart. */
+const GIVE_UP_SECONDS = 8
 
 interface GameState {
   phase: Phase
@@ -47,6 +52,8 @@ interface GameState {
   objectives: ObjectiveState[]
   integrity: number
   warning: { text: string; key: number } | null
+  guide: Pick<Guide, 'text' | 'cue'> | null
+  hintOpen: boolean
   outcome: 'running' | 'success' | 'failed'
   result: RunResult | null
   progress: Progress
@@ -71,6 +78,8 @@ interface GameState {
   setHeld(id: string | null): void
   setSignal(id: string, value: Signal): void
   setObjective(index: number, done: boolean, detail?: string): void
+  setGuide(guide: Guide): void
+  toggleHint(): void
   damage(amount: number, text: string): number
   finish(success: boolean, reason: string | null, time: number, accuracy: number): void
   updateSettings(patch: Partial<Settings>): void
@@ -90,12 +99,19 @@ const layout = (mode: ModeId) => {
     heldId: null,
     integrity: 100,
     warning: null,
+    guide: null,
     outcome: 'running' as const,
     result: null,
     simPaused: false,
     menuOpen: false,
   }
 }
+
+/** Restarting or leaving a run that was well under way is a failed try as much as losing it is. */
+const abandon = (s: GameState): Progress =>
+  s.mode !== 'sandbox' && s.phase === 'play' && s.outcome === 'running' && runtime.time >= GIVE_UP_SECONDS
+    ? recordFailure(s.progress, s.mode)
+    : s.progress
 
 let spawnCount = 0
 
@@ -104,6 +120,7 @@ export const useGame = create<GameState>((set, get) => ({
   mode: 'sandbox',
   run: 0,
   settingsOpen: false,
+  hintOpen: true,
   progress: loadProgress(),
   settings: readJson(SETTINGS_KEY, defaultSettings),
   tier: 'medium',
@@ -126,7 +143,7 @@ export const useGame = create<GameState>((set, get) => ({
   reset: () => {
     const { mode, phase } = get()
     if (phase !== 'play' && phase !== 'results') return
-    let { progress } = get()
+    let progress = abandon(get())
     if (mode !== 'sandbox') {
       progress = recordAttempt(progress, mode)
       saveProgress(progress)
@@ -134,8 +151,11 @@ export const useGame = create<GameState>((set, get) => ({
     set((s) => ({ ...layout(mode), run: s.run + 1, phase: 'play', progress }))
   },
 
-  exitToMenu: () =>
-    set((s) => ({ ...layout('sandbox'), mode: 'sandbox', run: s.run + 1, phase: 'menu', strength: 0 })),
+  exitToMenu: () => {
+    const progress = abandon(get())
+    if (progress !== get().progress) saveProgress(progress)
+    set((s) => ({ ...layout('sandbox'), mode: 'sandbox', run: s.run + 1, phase: 'menu', strength: 0, progress }))
+  },
 
   setMenuOpen: (menuOpen) => set(menuOpen ? { menuOpen, heldId: null } : { menuOpen }),
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
@@ -185,6 +205,11 @@ export const useGame = create<GameState>((set, get) => ({
     if (!current || (current.done === done && current.detail === detail)) return
     set((s) => ({ objectives: s.objectives.map((o, i) => (i === index ? { ...o, done, detail } : o)) }))
   },
+  setGuide: ({ text, cue }) => {
+    const current = get().guide
+    if (current?.text !== text || current.cue !== cue) set({ guide: { text, cue } })
+  },
+  toggleHint: () => set((s) => ({ hintOpen: !s.hintOpen })),
   damage: (amount, text) => {
     const integrity = Math.max(0, get().integrity - amount)
     set((s) => ({ integrity, warning: { text, key: (s.warning?.key ?? 0) + 1 } }))
@@ -201,11 +226,12 @@ export const useGame = create<GameState>((set, get) => ({
     let newBest = false
     if (success) {
       ;({ progress: next, newBest } = recordCompletion(progress, { id: mode, score, time, accuracy, rating }))
-      saveProgress(next)
-    }
+    } else next = recordFailure(progress, mode)
+    saveProgress(next)
     const result: RunResult = {
       id: mode, success, reason, time, accuracy, score, rating, newBest,
       attempts: next[mode]?.attempts ?? 1,
+      fails: failsOf(next, mode),
     }
     set({ outcome: success ? 'success' : 'failed', result, progress: next, heldId: null })
     setTimeout(() => {

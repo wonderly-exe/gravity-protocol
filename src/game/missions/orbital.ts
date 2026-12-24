@@ -1,5 +1,5 @@
-import { DOWN, angleDistance } from '@/lib/math'
-import type { ExperimentDef } from '../types'
+import { DOWN, angleDistance, wrapAngle } from '@/lib/math'
+import type { ExperimentDef, Point } from '../types'
 
 const rad = (deg: number) => (deg * Math.PI) / 180
 
@@ -22,11 +22,16 @@ export const orbital: ExperimentDef = {
   sector: 'Sector C, accelerator ring',
   summary: 'No tether. Two orbs circle a live reactor, and the only thing you can move is gravity.',
   instructions: [
-    'Turn the gravity vector with the dial or the left and right arrow keys. The orbs fall toward it.',
-    'Bring both orbs into the lit node together to lock it, then sweep to the next.',
-    'Swing the vector straight across and the orbs fall through the reactor. Go around it.',
+    'You cannot grab the orbs. They roll to wherever gravity points.',
+    'Hold the left or right arrow key, or drag the round dial, to turn gravity toward the lit part of the ring.',
+    'Keep it there until both orbs arrive. The next part of the ring lights up: do that five times.',
   ],
   failure: 'Each reactor strike costs containment. At zero, the ring shuts down.',
+  hint: [
+    'Turn a little at a time and let the orbs catch up. If gravity gets far ahead, they fall into the reactor.',
+    'Never press Invert here: it throws both orbs straight through the middle.',
+    'Follow the arrows around the ring, and stop turning as soon as gravity points at the lit part.',
+  ],
   objectives: ['Lock five nodes in sequence with both orbs'],
   par: 18,
   limit: 90,
@@ -69,6 +74,21 @@ export const orbital: ExperimentDef = {
         const following = gates[next]
         if (following) api.signal(following.id, 1)
         else api.succeed()
+      },
+      guide(api) {
+        const gate = gates[next]
+        if (!gate) return { text: 'All five locked' }
+        const turn = wrapAngle(gate.angle - api.angle)
+        const at = (a: number, r: number): Point => [center.x + Math.cos(a) * r, center.y + Math.sin(a) * r]
+        const target = at(gate.angle, 3.1)
+        if (Math.abs(turn) < gateHalfAngle * 0.6) return { text: 'Stop there. Wait for both orbs to roll in', target }
+        const legs = Math.ceil(Math.abs(turn) / 0.15)
+        return {
+          text: `Hold the ${turn > 0 ? 'right' : 'left'} arrow key, or turn the dial, toward the lit part`,
+          cue: 'dial',
+          target,
+          path: Array.from({ length: legs + 1 }, (_, i) => at(api.angle + (turn * i) / legs, 2.7)),
+        }
       },
       impact(api, { id, hazard }) {
         if (!hazard || api.time - (lastStrike[id] ?? -1) < 0.8) return

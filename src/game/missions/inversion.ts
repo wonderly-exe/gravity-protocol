@@ -19,6 +19,11 @@ export const INVERSION = {
 
 const SAFE_SPEED = 8
 const HOLD = 1.2
+/** Strongest field at which a full-height fall, or the shorter one onto a shelf, stays under SAFE_SPEED. */
+const SOFT = 0.36
+const SOFT_DROP = 0.8
+/** Outside crates first, so none has to pass another. */
+const order = [0, 2, 1]
 
 export const inversion: ExperimentDef = {
   id: 'inversion',
@@ -27,11 +32,16 @@ export const inversion: ExperimentDef = {
   sector: 'Sector B, cargo deck',
   summary: 'Three sealed crates belong on the upper deck. Nothing here can lift them, except falling upward.',
   instructions: [
-    'The tether can slide a crate sideways but never lift one. Zero g is locked out.',
-    'Invert the field to drop the crates onto the ceiling, slide them above the pads, then invert again.',
-    'A hit above 8 m/s cracks the seal. Lower the field strength before you let them fall.',
+    'Drag the strength slider all the way down, so the crates land softly.',
+    'Press Invert (or the F key). The crates fall up and rest on the ceiling.',
+    'Drag each crate sideways until it is above a lit pad, then press Invert again to drop them.',
   ],
   failure: 'Hard impacts drain seal integrity. At zero, the cargo is lost.',
+  hint: [
+    'Set the strength to its lowest before the first flip, and leave it there. At full strength every landing does damage.',
+    'Do the outside crates first: left crate to the left pad, right crate to the far right pad. Then the middle one.',
+    'If a crate misses its pad, just invert again and correct it. There is no limit on flips.',
+  ],
   objectives: ['Invert the field', 'Land a crate on each pad', 'Hold steady under normal gravity'],
   par: 32,
   limit: 150,
@@ -79,6 +89,36 @@ export const inversion: ExperimentDef = {
           api.objective(2, true)
           api.succeed()
         }
+      },
+      guide(api) {
+        const crates = [1, 2, 3]
+          .map((i) => ({ id: `crate-${i}`, p: api.body(`crate-${i}`)?.translation() }))
+          .flatMap(({ id, p }) => (p ? [{ id, x: p.x, y: p.y }] : []))
+          .sort((a, b) => a.x - b.x)
+        const above = order.flatMap((i) => {
+          const crate = crates[i]
+          const pad = INVERSION.pads[i]!
+          return crate && Math.abs(crate.x - pad.x) > INVERSION.padHalf * 0.7 ? [{ crate, pad }] : []
+        })
+        if (api.angle > 0) {
+          if (crates.some((c) => c.y < 7)) return { text: 'Wait for the crates to reach the ceiling' }
+          const job = above.find((a) => a.crate.id === api.heldId) ?? above[0]
+          if (job) {
+            const { crate, pad } = job
+            const held = api.heldId === crate.id
+            return {
+              text: held ? `Slide it ${pad.x < crate.x ? 'left' : 'right'}, until it is above the lit pad` : 'Press and hold this crate, then drag it sideways',
+              target: held ? [pad.x, crate.y] : [crate.x, crate.y],
+              path: [[crate.x, crate.y - 0.75], [pad.x, crate.y - 0.75], [pad.x, pad.y + 0.6]],
+            }
+          }
+          if (api.strength > SOFT_DROP) return { text: 'Drag the strength slider all the way down first', cue: 'strength' }
+          return { text: 'All three are lined up. Press Invert (F) to drop them', cue: 'invert' }
+        }
+        if (filled === 3) return { text: 'Hands off. Let them settle' }
+        if (inverted && crates.some((c) => c.y > 4.2)) return { text: 'Wait for the crates to land' }
+        if (api.strength > SOFT) return { text: 'Drag the strength slider all the way down, for soft landings', cue: 'strength' }
+        return { text: inverted ? 'A crate missed its pad. Press Invert (F) and line it up again' : 'Press Invert (F). The crates will fall up to the ceiling', cue: 'invert' }
       },
       impact(api, { id, speed }) {
         if (speed > SAFE_SPEED) api.damage(Math.round((speed - SAFE_SPEED) * 8) + 2, id, `Impact ${speed.toFixed(1)} m/s`)

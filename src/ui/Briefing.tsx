@@ -4,6 +4,7 @@ import { audio } from '@/audio/engine'
 import { experiments } from '@/game/missions'
 import { useGame } from '@/game/store'
 import { formatTime } from '@/lib/format'
+import { HintCard } from './HintCard'
 
 export function Briefing() {
   const mode = useGame((s) => s.mode)
@@ -29,6 +30,7 @@ export function Briefing() {
             </li>
           ))}
         </ol>
+        <HintCard className="mt-5" />
         <p className="mt-5 border-l-2 border-warn pl-4 leading-relaxed text-ink/90">{def.failure}</p>
         <dl className="num mt-7 flex flex-wrap gap-x-10 gap-y-3">
           {[

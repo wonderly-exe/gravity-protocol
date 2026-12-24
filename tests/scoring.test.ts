@@ -23,7 +23,7 @@ describe('progress', () => {
     const second = recordCompletion(p, { id: 'orbital', score: 7000, time: 20, accuracy: 0.9, rating: 'B' })
     expect(second.newBest).toBe(false)
     expect(second.progress.orbital).toEqual({
-      attempts: 2, completions: 2, bestScore: 9000, bestTime: 20, bestAccuracy: 0.9, bestRating: 'A',
+      attempts: 2, completions: 2, fails: 0, bestScore: 9000, bestTime: 20, bestAccuracy: 0.9, bestRating: 'A',
     })
   })
 })

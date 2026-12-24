@@ -1,6 +1,7 @@
 import gsap from 'gsap'
 import { audio } from '@/audio/engine'
 import { gravityRules, tetherRules } from '@/game/missions'
+import { hintUnlocked } from '@/game/progress'
 import { stageLight } from '@/game/runtime'
 import { useGame } from '@/game/store'
 import type { BodyKind } from '@/game/types'
@@ -54,6 +55,12 @@ export const commands = {
     s.reset()
     rig.recenter()
     audio.clunk(0.6)
+  },
+  hint() {
+    const s = useGame.getState()
+    if (!live() || s.mode === 'sandbox' || !hintUnlocked(s.progress, s.mode)) return
+    s.toggleHint()
+    audio.uiSelect()
   },
   spawn(kind: BodyKind) {
     if (!live() || useGame.getState().mode !== 'sandbox') return

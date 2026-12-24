@@ -15,6 +15,7 @@ export const STEP = 1 / 60
 /** The generators need a moment to spool, which also makes flips readable. */
 const FIELD_TAU = 0.11
 const IMPACT_MIN = 0.7
+const GUIDE_EVERY = 8
 
 const wanted = new Vector3()
 const tetherDelta = new Vector3()
@@ -31,12 +32,15 @@ export function Director() {
   // `run` is part of the key because every attempt needs fresh logic.
   const logic = useMemo(() => {
     runtime.time = 0
+    runtime.started = false
+    runtime.guide = null
     runtime.accuracy = 1
     tether.release()
     return { run, active: mode === 'sandbox' ? null : experiments[mode].create() }
   }, [mode, run])
   const lastField = useRef(new Vector3(NaN))
   const settled = useRef(false)
+  const guideIn = useRef(0)
 
   const api = useMemo<StepApi>(() => {
     const game = useGame.getState
@@ -44,6 +48,8 @@ export function Director() {
       dt: STEP,
       time: 0,
       heldId: null,
+      strength: 0,
+      angle: 0,
       fieldG: 0,
       body: (id) => tracked.get(id)?.body,
       signal: (id, value) => game().setSignal(id, value),
@@ -118,9 +124,15 @@ export function Director() {
   useAfterPhysicsStep((world) => {
     const state = useGame.getState()
     const playing = state.phase === 'play' && state.outcome === 'running'
-    if (playing) runtime.time += STEP
+    if (playing && !runtime.started && state.mode !== 'sandbox') {
+      const { strength, angle } = experiments[state.mode].gravity
+      runtime.started = tether.id !== null || state.strength !== strength || state.angle !== angle
+    }
+    if (playing && runtime.started) runtime.time += STEP
     api.time = runtime.time
     api.heldId = tether.id
+    api.strength = state.strength
+    api.angle = state.angle
     api.fieldG = runtime.field.length() / G
 
     let moving = 0
@@ -149,6 +161,11 @@ export function Director() {
 
     if (playing && logic.active && state.mode !== 'sandbox') {
       logic.active.step(api)
+      if (!runtime.guide || --guideIn.current <= 0) {
+        guideIn.current = GUIDE_EVERY
+        runtime.guide = logic.active.guide(api)
+        state.setGuide(runtime.guide)
+      }
       if (runtime.time >= experiments[state.mode].limit) api.fail('Time limit reached')
     }
   })

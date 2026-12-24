@@ -27,6 +27,8 @@ The mission-select shot uses sample progress. Images are 1600×900 at the High q
 | Orbital | Energise five nodes around a reactor | No tether: steer orbs with field direction only |
 | Containment Breach | Shut down six emitters against the clock | Throw slugs in zero-g; accuracy counts |
 
+- **Step-by-step guidance.** Every mission shows the next thing to do, marks it in the chamber and highlights the control it needs. The clock waits for your first move.
+- **Hints.** After three failed tries at a stage, a hint explains the technique and arrows in the chamber draw the route. Losing counts as a failed try, and so does restarting or leaving a run after 8 seconds.
 - **Scoring and ranks** (S to D) from time and accuracy. Best results are saved in your browser.
 - **Synthesized sound.** Ambience, impacts and cues are generated live with Web Audio, with volume and mute controls.
 - **Keyboard, mouse and touch**, with layouts for phones in both orientations.
@@ -45,6 +47,7 @@ The mission-select shot uses sample progress. Images are 1600×900 at the High q
 | `Space` | Pause / resume the simulation |
 | `R` | Reset |
 | `1` to `6` | Spawn an object (Gravity Lab) |
+| `H` | Show or hide an unlocked hint |
 | `M` | Mute |
 | `Esc` | Menu |
 
@@ -67,7 +70,7 @@ Other commands, run from the same folder:
 
 | Command | What it does | Success looks like |
 |---|---|---|
-| `npm test` | Runs the scoring and mission-rule tests | `13 passed` |
+| `npm test` | Runs the scoring and mission-rule tests | `20 passed` |
 | `npm run typecheck` | Checks types without building | No output |
 | `npm run build` | Type-checks, then writes the site to `dist/` | `built in …` |
 | `npm run preview` | Serves `dist/` at `http://localhost:4173/` | A `Local:` address |
@@ -131,7 +134,7 @@ tests/       Unit tests for scoring and mission rules.
 ```
 
 - **Two kinds of state.** Zustand holds what the interface shows. Values that change every step (current gravity, tether load) live in `game/runtime.ts`, so the 60 Hz loop never re-renders React.
-- **Missions are data plus logic.** Each file in `game/missions/` declares its bodies, limits, locks and win conditions, and the Director runs them. A new mission needs a mission file, a stage and an entry in `missions/index.ts`.
+- **Missions are data plus logic.** Each file in `game/missions/` declares its bodies, limits, locks, win conditions, guidance and hint, and the Director runs them. A new mission needs a mission file, a stage and an entry in `missions/index.ts`.
 - **Events, not calls.** Impacts and cues go through `physics/effects.ts`; sound and visuals subscribe.
 
 ## Physics implementation

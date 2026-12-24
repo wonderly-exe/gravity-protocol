@@ -13,6 +13,7 @@ import { Feedback } from './Feedback'
 import { Finale } from './Finale'
 import { FieldDust } from './FieldDust'
 import { Governor } from './Governor'
+import { GuideMarks } from './GuideMarks'
 import { Lighting } from './Lighting'
 import { RingEngine } from './RingEngine'
 
@@ -44,6 +45,7 @@ export default function Experience({ device, onReady }: { device: DeviceProfile;
         <FieldDust />
         <Feedback />
         <Simulation />
+        <GuideMarks />
         <Finale />
         <CameraRig />
         <Governor startTier={device.startTier} />

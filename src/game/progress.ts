@@ -3,6 +3,8 @@ import type { ExperimentId, Rating, RunResult } from './types'
 export interface ExperimentRecord {
   attempts: number
   completions: number
+  /** Failed tries since the last success. Missing in saves from older builds. */
+  fails?: number
   bestScore: number
   bestTime: number | null
   bestAccuracy: number
@@ -43,6 +45,16 @@ export const recordAttempt = (progress: Progress, id: ExperimentId): Progress =>
   return { ...progress, [id]: { ...record, attempts: record.attempts + 1 } }
 }
 
+export const HINT_AFTER = 3
+
+export const recordFailure = (progress: Progress, id: ExperimentId): Progress => {
+  const record = progress[id] ?? emptyRecord()
+  return { ...progress, [id]: { ...record, fails: (record.fails ?? 0) + 1 } }
+}
+
+export const failsOf = (progress: Progress, id: ExperimentId) => progress[id]?.fails ?? 0
+export const hintUnlocked = (progress: Progress, id: ExperimentId) => failsOf(progress, id) >= HINT_AFTER
+
 export const recordCompletion = (
   progress: Progress,
   run: Pick<RunResult, 'id' | 'score' | 'time' | 'accuracy' | 'rating'>,
@@ -56,6 +68,7 @@ export const recordCompletion = (
       [run.id]: {
         attempts: r.attempts,
         completions: r.completions + 1,
+        fails: 0,
         bestScore: Math.max(r.bestScore, run.score),
         bestTime: r.bestTime === null ? run.time : Math.min(r.bestTime, run.time),
         bestAccuracy: Math.max(r.bestAccuracy, run.accuracy),

@@ -4,11 +4,13 @@ import { ArrowRight, List, RotateCcw } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { audio } from '@/audio/engine'
 import { experiments, nextExperiment } from '@/game/missions'
+import { HINT_AFTER } from '@/game/progress'
 import { ratingLabel } from '@/game/scoring'
 import { useGame } from '@/game/store'
 import { formatTime } from '@/lib/format'
 import { prefersReducedMotion } from '@/lib/device'
 import { commands } from './commands'
+import { HintCard } from './HintCard'
 
 function CountUp({ to, format, delay }: { to: number; format: (v: number) => string; delay: number }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -55,7 +57,7 @@ export function Results() {
               <p className="mt-3 text-lg font-medium">{ratingLabel[result.rating]}</p>
             </motion.div>
           ) : (
-            <p className="max-w-xs text-2xl font-medium leading-snug">{result.reason}. {def.failure}</p>
+            <p className="max-w-xs text-2xl font-medium leading-snug">{result.reason}.{result.time < def.limit && ` ${def.failure}`}</p>
           )}
           <motion.dl className="num" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.55, duration: 0.5 }}>
             {result.success && (
@@ -71,6 +73,21 @@ export function Results() {
             ))}
           </motion.dl>
         </div>
+
+        {!result.success && (
+          <motion.div className="mt-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8, duration: 0.5 }}>
+            {result.fails >= HINT_AFTER ? (
+              <>
+                <HintCard className="text-lg" />
+                <p className="mt-2 pl-4 text-mute">On your next try, arrows in the chamber show the way.</p>
+              </>
+            ) : (
+              <p className="text-lg text-mute">
+                {HINT_AFTER - result.fails === 1 ? 'One more failed try unlocks a hint.' : `${HINT_AFTER - result.fails} more failed tries unlock a hint.`}
+              </p>
+            )}
+          </motion.div>
+        )}
 
         <motion.div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.5 }}>
           {result.success && next ? (

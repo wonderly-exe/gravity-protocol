@@ -2,6 +2,7 @@ import { audio } from '@/audio/engine'
 import { experiments } from '@/game/missions'
 import { useGame } from '@/game/store'
 import { commands } from './commands'
+import { HintCard } from './HintCard'
 import { Modal } from './Modal'
 
 const keys: [string, string][] = [
@@ -14,6 +15,7 @@ const keys: [string, string][] = [
   ['Z', 'Zero g'],
   ['Space', 'Pause the simulation'],
   ['R', 'Reset'],
+  ['H', 'Show or hide an unlocked hint'],
   ['1 to 6', 'Add objects in the laboratory'],
   ['M', 'Mute'],
 ]
@@ -41,6 +43,7 @@ export function PauseMenu() {
               </li>
             ))}
           </ul>
+          <HintCard className="mt-7" />
         </div>
         <dl className="self-end max-md:hidden">
           {keys.map(([k, v]) => (

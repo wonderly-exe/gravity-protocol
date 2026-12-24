@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Box, Check, Circle, Cylinder, Diamond, Volleyball, Maximize, Menu, Minimize, Volume2, VolumeX, Weight, type LucideIcon,
+  Box, Check, Circle, Lightbulb, Cylinder, Diamond, Volleyball, Maximize, Menu, Minimize, Volume2, VolumeX, Weight, type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { experiments } from '@/game/missions'
 import { runtime } from '@/game/runtime'
+import { hintUnlocked } from '@/game/progress'
 import { MAX_OBJECTS, useGame } from '@/game/store'
 import type { BodyKind } from '@/game/types'
 import { formatTime } from '@/lib/format'
@@ -45,7 +46,7 @@ function Objectives() {
   if (mode === 'sandbox') return (
     <div>
       <h1 className="font-display text-base sm:text-lg">Free Laboratory</h1>
-      <p className="mt-1.5 hidden max-w-60 leading-snug text-mute sm:block short:hidden">Drag objects to throw them. Drag empty space to look around.</p>
+      <p className="mt-1.5 hidden max-w-60 leading-snug text-mute sm:block short:hidden">Press and hold an object to lift it, and let go to throw it. Then try Invert and Zero g.</p>
     </div>
   )
   const def = experiments[mode]
@@ -85,8 +86,37 @@ function Clock() {
   return (
     <div ref={ref} className="text-center" role="timer" aria-label="Time remaining">
       <Live className="num text-3xl font-medium leading-none sm:text-4xl" read={() => formatTime(limit - runtime.time)} />
-      {id === 'challenge' && <p className="label mt-1">Accuracy <Live className="num text-ink" read={() => `${Math.round(runtime.accuracy * 100)}%`} /></p>}
+      {id === 'challenge' && <p className="label mt-1 short:hidden">Accuracy <Live className="num text-ink" read={() => `${Math.round(runtime.accuracy * 100)}%`} /></p>}
     </div>
+  )
+}
+
+/** The next step in plain words, always in the same place. */
+function GuideLine() {
+  const text = useGame((s) =>
+    s.mode === 'sandbox' || s.outcome !== 'running' ? null
+      : s.simPaused ? 'Paused. Press Resume (Space) to continue' : s.guide?.text ?? null)
+  if (!text) return null
+  return <p role="status" className="mt-2 max-w-[34rem] text-balance bg-void/80 px-4 py-1.5 text-center text-lg font-semibold leading-snug text-ice short:mt-1 short:max-w-[26rem] short:py-0.5 short:text-[0.9375rem]">{text}</p>
+}
+
+/** Earned after repeated failures. Opening it also draws the route in the chamber. */
+function Hint() {
+  const mode = useGame((s) => s.mode)
+  const unlocked = useGame((s) => s.mode !== 'sandbox' && s.outcome === 'running' && hintUnlocked(s.progress, s.mode))
+  const open = useGame((s) => s.hintOpen)
+  if (mode === 'sandbox' || !unlocked) return null
+  return (
+    <section aria-label="Hint" className="mt-3 max-w-[17rem]">
+      <button className="btn-tool bg-void/90! pointer-events-auto" aria-expanded={open} title="Show or hide the hint (H)" onClick={commands.hint}>
+        <Lightbulb size={17} className="text-cyan" /> {open ? 'Hide hint' : 'Show hint'}
+      </button>
+      {open && (
+        <ul className="mt-1.5 space-y-2 bg-void/90 px-3.5 py-3 leading-snug max-lg:hidden">
+          {experiments[mode].hint.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+      )}
+    </section>
   )
 }
 
@@ -188,8 +218,8 @@ export function Hud() {
   return (
     <motion.main className="pointer-events-none fixed inset-0 isolate" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.4 }}>
       <header className="absolute inset-x-0 top-0 grid grid-cols-[1fr_auto] items-start gap-4 p-4 short:p-3! [text-shadow:0_0_12px_#03060b] sm:grid-cols-[1fr_auto_1fr] sm:p-6">
-        <Objectives />
-        <div className="flex flex-col items-center max-sm:col-span-2 max-sm:row-start-2"><Clock /><Warning /></div>
+        <div><Objectives /><Hint /></div>
+        <div className="flex flex-col items-center max-sm:col-span-2 max-sm:row-start-2"><Clock /><GuideLine /><Warning /></div>
         <div className="flex justify-end max-sm:col-start-2 max-sm:row-start-1"><SystemButtons /></div>
       </header>
       <footer className="absolute inset-x-0 bottom-0 flex flex-col items-center pb-[env(safe-area-inset-bottom)]">

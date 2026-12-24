@@ -1,4 +1,5 @@
 import { Vector3 } from 'three'
+import type { Guide } from './types'
 
 /**
  * Values that change every physics step. They live outside React on purpose:
@@ -7,6 +8,9 @@ import { Vector3 } from 'three'
 export const runtime = {
   /** Simulated seconds in this run. */
   time: 0,
+  /** The clock waits for the player's first move. */
+  started: false,
+  guide: null as Guide | null,
   /** Gravity applied right now, in m/s². */
   field: new Vector3(),
   accuracy: 1,
