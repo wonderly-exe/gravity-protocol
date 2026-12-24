@@ -58,7 +58,7 @@ Some missions lock individual controls as part of the puzzle.
 You need [Node.js](https://nodejs.org) 22.12 or newer. Run these in a terminal:
 
 ```bash
-git clone https://github.com/MaysamMB/gravity-protocol.git   # download the project
+git clone https://github.com/wonderly-exe/gravity-protocol.git   # download the project
 cd gravity-protocol                                          # enter its folder
 npm install                                                  # install dependencies
 npm run dev                                                  # start the development server
